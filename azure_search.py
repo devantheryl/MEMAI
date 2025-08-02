@@ -24,6 +24,25 @@ def search_notes(query: str, filter_query: str = None, order_by: str = None, top
     )
     return results
 
+def delete_note(note_id: str):
+    """
+    Supprime une note de l'index Azure Search par son ID.
+    """
+    result = client.delete_documents(documents=[{"id": note_id}])
+    return result
+
+def get_all_notes(filter_query: str = None, order_by: str = "created_at desc", top: int = 100):
+    """
+    Récupère toutes les notes de l'index avec filtrage et tri.
+    """
+    results = client.search(
+        search_text="*",
+        filter=filter_query,
+        order_by=order_by,
+        top=top
+    )
+    return results
+
 def search_notes_vector(query_embedding: list, filter_query: str = None, top: int = 5):
     """
     Recherche vectorielle avec Azure Cognitive Search.
@@ -43,4 +62,3 @@ def search_notes_vector(query_embedding: list, filter_query: str = None, top: in
         top=top
     )
     return results
-

@@ -3,7 +3,7 @@ import streamlit as st
 import datetime
 from chat_memory import ChatMemory
 
-st.title("💬 Chat conversationnel enrichi avec tes notes")
+st.title("💬 Chat avec tes notes !")
 
 # Initialisation de la mémoire de chat dans la session
 if "chat_memory" not in st.session_state:
@@ -13,6 +13,7 @@ if "chat_memory" not in st.session_state:
 if st.sidebar.button("🗑️ Réinitialiser le chat"):
     st.session_state.chat_memory = ChatMemory()
     st.sidebar.success("Le chat a été réinitialisé !")
+    st.rerun()
 
 # Sidebar - filtres
 st.sidebar.header("🔍 Filtres avancés")
@@ -26,8 +27,9 @@ date_end = st.sidebar.date_input("Jusqu'au", datetime.date.today())
 filters = []
 if actif_filter:
     filters.append("actif eq true")
-if theme_filter.strip():
-    filters.append(f"theme eq '{theme_filter}'")
+# Note: theme is not a filterable field
+# if theme_filter.strip():
+#     filters.append(f"theme eq '{theme_filter}'")
 if priority_filter != "Toutes":
     filters.append(f"importance eq '{priority_filter}'")
 if date_start:
@@ -40,6 +42,11 @@ if date_end:
 filter_query = " and ".join(filters) if filters else None
 st.session_state.chat_memory.filter_query = filter_query
 
+# Affichage des filtres dynamiques
+if "last_dynamic_filter" in st.session_state:
+    with st.sidebar.expander("🔍 Filtres dynamiques détectés", expanded=True):
+        st.info(st.session_state.last_dynamic_filter)
+
 # Affichage de l'historique du chat
 for msg in st.session_state.chat_memory.messages:
     with st.chat_message(msg["role"]):
@@ -51,7 +58,14 @@ if prompt := st.chat_input("Pose ta question ici..."):
     with st.chat_message("user"):
         st.markdown(prompt)
 
-    with st.spinner("Recherche dans les notes et préparation de la réponse..."):
+    with st.spinner("Analyse de la requête et recherche dans les notes..."):
+        # Obtenir le filtre dynamique pour l'afficher
+        dynamic_filter = st.session_state.chat_memory.build_dynamic_filter(prompt)
+        if dynamic_filter:
+            st.session_state.last_dynamic_filter = f"Filtres appliqués: {dynamic_filter}"
+        else:
+            st.session_state.last_dynamic_filter = "Aucun filtre spécifique détecté"
+            
         completion, notes = st.session_state.chat_memory.get_answer(prompt)
 
     st.session_state.chat_memory.add_assistant_message(completion)

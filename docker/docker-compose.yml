@@ -1,0 +1,14 @@
+version: '3.8'
+
+services:
+  chromadb:
+    build: .
+    container_name: chromadb-server
+    ports:
+      - "8000:8000"  # Expose sur le port 8000 par défaut
+    environment:
+      CHROMA_PORT: 8000
+      CHROMA_PATH: /chroma_data
+    volumes:
+      - ./chroma_data:/chroma_data  # Persistance des données
+    restart: unless-stopped
